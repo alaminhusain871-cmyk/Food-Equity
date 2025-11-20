@@ -1,0 +1,1447 @@
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Image, Dimensions, Modal } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Ionicons, MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
+import { LineChart, BarChart, PieChart } from 'react-native-chart-kit';
+
+const { width: screenWidth } = Dimensions.get('window');
+
+// Enhanced Blockchain Simulation
+class AdvancedBlockchain {
+  constructor() {
+    this.chain = [];
+    this.createBlock(1, '0', "Genesis Block - Food Equity Network Launch");
+  }
+
+  createBlock(proof, previousHash, data) {
+    const block = {
+      index: this.chain.length + 1,
+      timestamp: new Date().toISOString(),
+      proof: proof,
+      previous_hash: previousHash,
+      data: data,
+      hash: this.hashBlock({ proof, previousHash, data })
+    };
+    this.chain.push(block);
+    return block;
+  }
+
+  hashBlock(block) {
+    const blockString = JSON.stringify(block);
+    let hash = 0;
+    for (let i = 0; i < blockString.length; i++) {
+      const char = blockString.charCodeAt(i);
+      hash = ((hash << 5) - hash) + char;
+      hash = hash & hash;
+    }
+    return Math.abs(hash).toString(16);
+  }
+
+  addDonation(donor, foodType, quantity, ngo, country = 'Bangladesh') {
+    const previousBlock = this.chain[this.chain.length - 1];
+    const donationData = {
+      donor: donor,
+      food_type: foodType,
+      quantity: quantity,
+      ngo: ngo,
+      impact_points: quantity * 10, // 1kg = 10 points
+      country: country,
+      economic_impact: this.calculateEconomicImpact(quantity),
+      children_fed: Math.floor(quantity * 3) // 1kg feeds approx 3 children
+    };
+    return this.createBlock(
+      previousBlock.proof + 1,
+      previousBlock.hash,
+      donationData
+    );
+  }
+
+  calculateEconomicImpact(quantity) {
+    // Estimated economic value of wasted food: $5 per kg
+    return quantity * 5;
+  }
+
+  getStats() {
+    const stats = {
+      totalDonations: this.chain.length - 1,
+      totalFood: 0,
+      totalPoints: 0,
+      totalEconomicImpact: 0,
+      totalChildrenFed: 0,
+      countryStats: {},
+      donorStats: {}
+    };
+
+    this.chain.forEach((block, index) => {
+      if (index > 0) {
+        stats.totalFood += block.data.quantity;
+        stats.totalPoints += block.data.impact_points;
+        stats.totalEconomicImpact += block.data.economic_impact;
+        stats.totalChildrenFed += block.data.children_fed;
+
+        // Country stats
+        const country = block.data.country;
+        if (!stats.countryStats[country]) {
+          stats.countryStats[country] = {
+            food: 0,
+            donations: 0,
+            childrenFed: 0
+          };
+        }
+        stats.countryStats[country].food += block.data.quantity;
+        stats.countryStats[country].donations += 1;
+        stats.countryStats[country].childrenFed += block.data.children_fed;
+
+        // Donor stats
+        const donor = block.data.donor;
+        if (!stats.donorStats[donor]) {
+          stats.donorStats[donor] = {
+            points: 0,
+            food: 0,
+            donations: 0
+          };
+        }
+        stats.donorStats[donor].points += block.data.impact_points;
+        stats.donorStats[donor].food += block.data.quantity;
+        stats.donorStats[donor].donations += 1;
+      }
+    });
+
+    return stats;
+  }
+}
+
+// Initialize Enhanced Blockchain
+const blockchain = new AdvancedBlockchain();
+
+// Enhanced Data Sets
+const countriesData = {
+  'Bangladesh': {
+    povertyRate: '20.5%',
+    foodWaste: '5.2M tons/year',
+    gdpGrowth: '7.2%',
+    population: '169M',
+    flag: '🇧🇩',
+    childrenInPoverty: '8.2M'
+  },
+  'India': {
+    povertyRate: '21.9%',
+    foodWaste: '68.7M tons/year',
+    gdpGrowth: '6.8%',
+    population: '1.4B',
+    flag: '🇮🇳',
+    childrenInPoverty: '84M'
+  },
+  'USA': {
+    povertyRate: '11.6%',
+    foodWaste: '80M tons/year',
+    gdpGrowth: '2.1%',
+    population: '331M',
+    flag: '🇺🇸',
+    childrenInPoverty: '11M'
+  },
+  'UK': {
+    povertyRate: '18.6%',
+    foodWaste: '9.5M tons/year',
+    gdpGrowth: '4.1%',
+    population: '67M',
+    flag: '🇬🇧',
+    childrenInPoverty: '3.2M'
+  }
+};
+
+const majorRestaurants = [
+  { name: "The Grand Sultan", country: "Bangladesh", dailyWaste: 45, rating: 4.8 },
+  { name: "Spice & Rice", country: "Bangladesh", dailyWaste: 32, rating: 4.6 },
+  { name: "Bay View Luxury", country: "Bangladesh", dailyWaste: 58, rating: 4.9 },
+  { name: "Taj Hotel Chain", country: "India", dailyWaste: 120, rating: 4.7 },
+  { name: "McDonald's Global", country: "USA", dailyWaste: 890, rating: 4.3 },
+  { name: "KFC International", country: "USA", dailyWaste: 670, rating: 4.2 },
+  { name: "Pizza Hut Chain", country: "USA", dailyWaste: 540, rating: 4.1 },
+  { name: "Burger King Worldwide", country: "USA", dailyWaste: 480, rating: 4.0 },
+  { name: "The Ritz London", country: "UK", dailyWaste: 65, rating: 4.9 },
+  { name: "Gordon Ramsay Restaurants", country: "UK", dailyWaste: 85, rating: 4.8 }
+];
+
+const foodTypes = [
+  { name: "Prepared Meals", wasteReduction: 45, icon: "🍛" },
+  { name: "Fresh Vegetables", wasteReduction: 32, icon: "🥦" },
+  { name: "Fruits", wasteReduction: 28, icon: "🍎" },
+  { name: "Bakery Items", wasteReduction: 65, icon: "🥐" },
+  { name: "Dairy Products", wasteReduction: 38, icon: "🥛" },
+  { name: "Grains & Rice", wasteReduction: 25, icon: "🌾" }
+];
+
+const ngos = [
+  { name: "Food for All", countries: ["Bangladesh", "India"], childrenHelped: 50000 },
+  { name: "Hope Foundation", countries: ["Bangladesh"], childrenHelped: 25000 },
+  { name: "Community Aid International", countries: ["USA", "UK"], childrenHelped: 120000 },
+  { name: "Share A Meal Global", countries: ["India", "Bangladesh"], childrenHelped: 75000 },
+  { name: "No Child Hungry", countries: ["USA", "UK", "India"], childrenHelped: 200000 }
+];
+
+// Enhanced Dashboard Screen
+function DashboardScreen() {
+  const [stats, setStats] = useState({
+    totalDonations: 0,
+    totalFood: 0,
+    totalPoints: 0,
+    totalEconomicImpact: 0,
+    totalChildrenFed: 0
+  });
+  const [showImpactModal, setShowImpactModal] = useState(false);
+
+  useEffect(() => {
+    updateStats();
+  }, []);
+
+  const updateStats = () => {
+    const blockchainStats = blockchain.getStats();
+    setStats(blockchainStats);
+  };
+
+  const chartConfig = {
+    backgroundGradientFrom: "#ffffff",
+    backgroundGradientTo: "#ffffff",
+    color: (opacity = 1) => `rgba(39, 174, 96, ${opacity})`,
+    strokeWidth: 2,
+    barPercentage: 0.5,
+  };
+
+  return (
+    <ScrollView style={styles.container}>
+      {/* Header with Impact Image */}
+      <View style={styles.header}>
+        <Image 
+          source={{ uri: 'https://images.unsplash.com/photo-1577896851231-70ef18881754?w=400' }}
+          style={styles.headerImage}
+        />
+        <View style={styles.headerOverlay}>
+          <Text style={styles.headerTitle}>🍽️ Food Equity Network</Text>
+          <Text style={styles.headerSubtitle}>Saving Food, Saving Lives</Text>
+        </View>
+      </View>
+
+      {/* Impact Stats */}
+      <View style={styles.statsContainer}>
+        <View style={styles.statCard}>
+          <Text style={styles.statNumber}>{stats.totalFood}kg</Text>
+          <Text style={styles.statLabel}>Food Saved</Text>
+          <Text style={styles.statSubLabel}>From Waste</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Text style={styles.statNumber}>{stats.totalChildrenFed}</Text>
+          <Text style={styles.statLabel}>Children Fed</Text>
+          <Text style={styles.statSubLabel}>Daily Meals</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Text style={styles.statNumber}>${stats.totalEconomicImpact}</Text>
+          <Text style={styles.statLabel}>Economic Impact</Text>
+          <Text style={styles.statSubLabel}>Value Created</Text>
+        </View>
+      </View>
+
+      {/* SDG Impact Section */}
+      <View style={styles.sdgSection}>
+        <Text style={styles.sectionTitle}>🌍 UN Sustainable Development Goals</Text>
+        <View style={styles.sdgGrid}>
+          <TouchableOpacity style={[styles.sdgCard, {backgroundColor: '#E8F6F3'}]} 
+            onPress={() => setShowImpactModal(true)}>
+            <Text style={styles.sdgIcon}>🎯</Text>
+            <Text style={styles.sdgNumber}>SDG 2</Text>
+            <Text style={styles.sdgName}>Zero Hunger</Text>
+            <Text style={styles.sdgProgress}>{stats.totalChildrenFed} children fed</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity style={[styles.sdgCard, {backgroundColor: '#EBF5FB'}]}>
+            <Text style={styles.sdgIcon}>💼</Text>
+            <Text style={styles.sdgNumber}>SDG 8</Text>
+            <Text style={styles.sdgName}>Economic Growth</Text>
+            <Text style={styles.sdgProgress}>${stats.totalEconomicImpact} saved</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity style={[styles.sdgCard, {backgroundColor: '#E8F8F5'}]}>
+            <Text style={styles.sdgIcon}>🔄</Text>
+            <Text style={styles.sdgNumber}>SDG 12</Text>
+            <Text style={styles.sdgName}>Responsible Consumption</Text>
+            <Text style={styles.sdgProgress}>{stats.totalFood}kg waste reduced</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Global Impact Chart */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>📈 Global Food Waste Impact</Text>
+        <BarChart
+          data={{
+            labels: ['BD', 'IN', 'US', 'UK'],
+            datasets: [
+              {
+                data: [5.2, 68.7, 80, 9.5]
+              }
+            ]
+          }}
+          width={screenWidth - 60}
+          height={220}
+          chartConfig={chartConfig}
+          style={styles.chart}
+        />
+        <Text style={styles.chartLabel}>Food Waste (Million Tons/Year)</Text>
+      </View>
+
+      {/* Recent Activity */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>🕐 Recent Donations</Text>
+        {blockchain.chain.slice(1).reverse().slice(0, 3).map((block, index) => (
+          <View key={block.index} style={styles.activityItem}>
+            <View style={styles.activityIcon}>
+              <Text>🍽️</Text>
+            </View>
+            <View style={styles.activityContent}>
+              <Text style={styles.activityText}>
+                {block.data.donor} donated {block.data.quantity}kg
+              </Text>
+              <Text style={styles.activityDetails}>
+                {block.data.food_type} → {block.data.ngo} • +{block.data.impact_points} points
+              </Text>
+            </View>
+            <View style={styles.activityBadge}>
+              <Text style={styles.activityBadgeText}>{block.data.country}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      {/* Impact Modal */}
+      <Modal visible={showImpactModal} animationType="slide" transparent>
+        <View style={styles.modalContainer}>
+          <View style={styles.modalContent}>
+            <Image 
+              source={{ uri: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=400' }}
+              style={styles.modalImage}
+            />
+            <Text style={styles.modalTitle}>Making a Real Difference 🌟</Text>
+            <Text style={styles.modalText}>
+              Every kilogram of food saved feeds approximately 3 children. 
+              Your contributions are directly impacting lives and creating 
+              sustainable communities.
+            </Text>
+            <TouchableOpacity 
+              style={styles.modalButton}
+              onPress={() => setShowImpactModal(false)}>
+              <Text style={styles.modalButtonText}>Continue Making Impact</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </ScrollView>
+  );
+}
+
+// Enhanced Donation Screen
+function DonationScreen() {
+  const [donation, setDonation] = useState({
+    donor: '',
+    foodType: 'Prepared Meals',
+    quantity: '',
+    ngo: 'Food for All',
+    country: 'Bangladesh'
+  });
+  const [selectedRestaurant, setSelectedRestaurant] = useState(null);
+
+  const handleSubmit = () => {
+    if (!donation.donor || !donation.quantity) {
+      Alert.alert('Missing Information', 'Please select a restaurant and enter quantity');
+      return;
+    }
+
+    const newBlock = blockchain.addDonation(
+      donation.donor,
+      donation.foodType,
+      parseInt(donation.quantity),
+      donation.ngo,
+      donation.country
+    );
+
+    Alert.alert(
+      'Success! 🎉', 
+      `Donation recorded!\n${donation.quantity}kg → ${donation.ngo}\n+${newBlock.data.impact_points} Impact Points\n${newBlock.data.children_fed} children will be fed`
+    );
+    
+    setDonation({
+      donor: '',
+      foodType: 'Prepared Meals',
+      quantity: '',
+      ngo: 'Food for All',
+      country: 'Bangladesh'
+    });
+    setSelectedRestaurant(null);
+  };
+
+  return (
+    <ScrollView style={styles.container}>
+      <Text style={styles.title}>New Food Donation</Text>
+
+      {/* Country Selection */}
+      <View style={styles.section}>
+        <Text style={styles.label}>Select Country 🌍</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scrollPicker}>
+          {Object.entries(countriesData).map(([country, data]) => (
+            <TouchableOpacity
+              key={country}
+              style={[
+                styles.countryButton,
+                donation.country === country && styles.countryButtonSelected
+              ]}
+              onPress={() => setDonation({...donation, country})}
+            >
+              <Text style={styles.countryFlag}>{data.flag}</Text>
+              <Text style={[
+                styles.countryButtonText,
+                donation.country === country && styles.countryButtonTextSelected
+              ]}>
+                {country}
+              </Text>
+              <Text style={styles.countryStats}>{data.povertyRate} poverty</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+
+      {/* Restaurant Selection */}
+      <View style={styles.section}>
+        <Text style={styles.label}>Select Restaurant 🏪</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scrollPicker}>
+          {majorRestaurants
+            .filter(r => r.country === donation.country)
+            .map((restaurant, index) => (
+              <TouchableOpacity
+                key={index}
+                style={[
+                  styles.restaurantCard,
+                  selectedRestaurant?.name === restaurant.name && styles.restaurantCardSelected
+                ]}
+                onPress={() => {
+                  setDonation({...donation, donor: restaurant.name});
+                  setSelectedRestaurant(restaurant);
+                }}
+              >
+                <Text style={styles.restaurantName}>{restaurant.name}</Text>
+                <Text style={styles.restaurantWaste}>Waste: {restaurant.dailyWaste}kg/day</Text>
+                <Text style={styles.restaurantRating}>⭐ {restaurant.rating}</Text>
+              </TouchableOpacity>
+            ))}
+        </ScrollView>
+      </View>
+
+      {/* Donation Form */}
+      <View style={styles.form}>
+        <Text style={styles.label}>Food Type 🍎</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scrollPicker}>
+          {foodTypes.map((food, index) => (
+            <TouchableOpacity
+              key={index}
+              style={[
+                styles.foodTypeButton,
+                donation.foodType === food.name && styles.foodTypeButtonSelected
+              ]}
+              onPress={() => setDonation({...donation, foodType: food.name})}
+            >
+              <Text style={styles.foodIcon}>{food.icon}</Text>
+              <Text style={[
+                styles.foodTypeText,
+                donation.foodType === food.name && styles.foodTypeTextSelected
+              ]}>
+                {food.name}
+              </Text>
+              <Text style={styles.wasteReduction}>{food.wasteReduction}% saved</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        <Text style={styles.label}>Quantity (kg) ⚖️</Text>
+        <TextInput
+          style={styles.input}
+          value={donation.quantity}
+          onChangeText={(text) => setDonation({...donation, quantity: text})}
+          keyboardType="numeric"
+          placeholder="Enter quantity in kilograms"
+        />
+
+        <Text style={styles.label}>Receiving NGO 🤝</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scrollPicker}>
+          {ngos
+            .filter(ngo => ngo.countries.includes(donation.country))
+            .map((ngo, index) => (
+              <TouchableOpacity
+                key={index}
+                style={[
+                  styles.ngoButton,
+                  donation.ngo === ngo.name && styles.ngoButtonSelected
+                ]}
+                onPress={() => setDonation({...donation, ngo: ngo.name})}
+              >
+                <Text style={styles.ngoName}>{ngo.name}</Text>
+                <Text style={styles.ngoChildren}>Helped {ngo.childrenHelped.toLocaleString()} children</Text>
+              </TouchableOpacity>
+            ))}
+        </ScrollView>
+
+        {/* Impact Preview */}
+        {donation.quantity && (
+          <View style={styles.impactPreview}>
+            <Text style={styles.impactTitle}>Impact Preview</Text>
+            <View style={styles.impactStats}>
+              <Text style={styles.impactStat}>🍽️ Will feed {Math.floor(parseInt(donation.quantity) * 3)} children</Text>
+              <Text style={styles.impactStat}>💰 Economic value: ${parseInt(donation.quantity) * 5}</Text>
+              <Text style={styles.impactStat}>⭐ Earn {parseInt(donation.quantity) * 10} impact points</Text>
+            </View>
+          </View>
+        )}
+
+        <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
+          <Text style={styles.submitButtonText}>🚀 Record Donation & Make Impact</Text>
+        </TouchableOpacity>
+      </View>
+    </ScrollView>
+  );
+}
+
+// Enhanced Analytics Screen
+function AnalyticsScreen() {
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [countryStats, setCountryStats] = useState([]);
+
+  useEffect(() => {
+    calculateAnalytics();
+  }, []);
+
+  const calculateAnalytics = () => {
+    const stats = blockchain.getStats();
+    
+    // Leaderboard
+    const leaderboardData = Object.entries(stats.donorStats)
+      .map(([donor, data]) => ({ donor, ...data }))
+      .sort((a, b) => b.points - a.points);
+    
+    setLeaderboard(leaderboardData);
+
+    // Country Stats
+    const countryData = Object.entries(stats.countryStats)
+      .map(([country, data]) => ({
+        country,
+        ...data,
+        ...countriesData[country]
+      }))
+      .sort((a, b) => b.food - a.food);
+    
+    setCountryStats(countryData);
+  };
+
+  const stats = blockchain.getStats();
+  const chartConfig = {
+    backgroundGradientFrom: "#ffffff",
+    backgroundGradientTo: "#ffffff",
+    color: (opacity = 1) => `rgba(39, 174, 96, ${opacity})`,
+  };
+
+  return (
+    <ScrollView style={styles.container}>
+      <Text style={styles.title}>📊 Advanced Analytics</Text>
+
+      {/* Global Impact Overview */}
+      <View style={styles.statsGrid}>
+        <View style={styles.analyticCard}>
+          <Text style={styles.analyticNumber}>{stats.totalFood}kg</Text>
+          <Text style={styles.analyticLabel}>Total Food Saved</Text>
+        </View>
+        <View style={styles.analyticCard}>
+          <Text style={styles.analyticNumber}>{stats.totalChildrenFed}</Text>
+          <Text style={styles.analyticLabel}>Children Fed</Text>
+        </View>
+        <View style={styles.analyticCard}>
+          <Text style={styles.analyticNumber}>${stats.totalEconomicImpact}</Text>
+          <Text style={styles.analyticLabel}>Economic Impact</Text>
+        </View>
+        <View style={styles.analyticCard}>
+          <Text style={styles.analyticNumber}>{stats.totalDonations}</Text>
+          <Text style={styles.analyticLabel}>Total Donations</Text>
+        </View>
+      </View>
+
+      {/* Leaderboard */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>🏆 Top Restaurants Leaderboard</Text>
+        {leaderboard.map((item, index) => (
+          <View key={index} style={[
+            styles.leaderboardItem,
+            index === 0 && styles.topDonor
+          ]}>
+            <View style={styles.rankContainer}>
+              <Text style={styles.rank}>#{index + 1}</Text>
+              {index === 0 && <Text style={styles.crown}>👑</Text>}
+            </View>
+            <View style={styles.leaderboardInfo}>
+              <Text style={styles.donorName}>{item.donor}</Text>
+              <Text style={styles.donorStats}>
+                {item.food}kg saved • {item.points} points
+              </Text>
+            </View>
+            <View style={styles.trophy}>
+              {index === 0 && <Text style={styles.trophyIcon}>🥇</Text>}
+              {index === 1 && <Text style={styles.trophyIcon}>🥈</Text>}
+              {index === 2 && <Text style={styles.trophyIcon}>🥉</Text>}
+            </View>
+          </View>
+        ))}
+      </View>
+
+      {/* Country-wise Analytics */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>🌍 Impact by Country</Text>
+        {countryStats.map((country, index) => (
+          <View key={index} style={styles.countryAnalyticItem}>
+            <View style={styles.countryHeader}>
+              <Text style={styles.countryFlag}>{country.flag}</Text>
+              <Text style={styles.countryName}>{country.country}</Text>
+              <Text style={styles.povertyRate}>{country.povertyRate} poverty</Text>
+            </View>
+            <View style={styles.countryStats}>
+              <Text style={styles.countryStat}>🍽️ {country.food}kg saved</Text>
+              <Text style={styles.countryStat}>👶 {country.childrenFed} children fed</Text>
+              <Text style={styles.countryStat}>🏪 {country.donations} donations</Text>
+            </View>
+            <View style={styles.economicInfo}>
+              <Text style={styles.economicText}>GDP Growth: {country.gdpGrowth}</Text>
+              <Text style={styles.economicText}>Food Waste: {country.foodWaste}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      {/* Food Waste Comparison Chart */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>📈 Global Food Waste Comparison</Text>
+        <BarChart
+          data={{
+            labels: ['Bangladesh', 'India', 'USA', 'UK'],
+            datasets: [{
+              data: [5.2, 68.7, 80, 9.5]
+            }]
+          }}
+          width={screenWidth - 60}
+          height={220}
+          chartConfig={chartConfig}
+          style={styles.chart}
+        />
+        <Text style={styles.chartLabel}>Annual Food Waste (Million Tons)</Text>
+      </View>
+    </ScrollView>
+  );
+}
+
+// Enhanced Blockchain Screen
+function BlockchainScreen() {
+  return (
+    <ScrollView style={styles.container}>
+      <Text style={styles.title}>🔗 Blockchain Transparency Ledger</Text>
+      <Text style={styles.subtitle}>Every donation is permanently recorded and verified</Text>
+
+      {blockchain.chain.map((block, index) => (
+        <View key={block.index} style={styles.block}>
+          <View style={styles.blockHeader}>
+            <View style={styles.blockTitleContainer}>
+              <Text style={styles.blockTitle}>Block #{block.index}</Text>
+              <Text style={styles.blockSubtitle}>
+                {index === 0 ? 'Genesis Block' : `Donation #${block.index}`}
+              </Text>
+            </View>
+            <Text style={styles.blockTime}>
+              {new Date(block.timestamp).toLocaleDateString()}
+            </Text>
+          </View>
+          
+          {index === 0 ? (
+            <View style={styles.genesisContent}>
+              <Text style={styles.genesisTitle}>🚀 Food Equity Network Launch</Text>
+              <Text style={styles.genesisText}>
+                This marks the beginning of transparent, blockchain-powered 
+                food redistribution system targeting UN SDGs 2, 8, and 12.
+              </Text>
+            </View>
+          ) : (
+            <>
+              <View style={styles.donationGrid}>
+                <View style={styles.donationItem}>
+                  <Text style={styles.donationLabel}>🏢 Restaurant</Text>
+                  <Text style={styles.donationValue}>{block.data.donor}</Text>
+                </View>
+                <View style={styles.donationItem}>
+                  <Text style={styles.donationLabel}>🌍 Country</Text>
+                  <Text style={styles.donationValue}>{block.data.country}</Text>
+                </View>
+                <View style={styles.donationItem}>
+                  <Text style={styles.donationLabel}>🍎 Food Type</Text>
+                  <Text style={styles.donationValue}>{block.data.food_type}</Text>
+                </View>
+                <View style={styles.donationItem}>
+                  <Text style={styles.donationLabel}>⚖️ Quantity</Text>
+                  <Text style={styles.donationValue}>{block.data.quantity} kg</Text>
+                </View>
+                <View style={styles.donationItem}>
+                  <Text style={styles.donationLabel}>🤝 NGO</Text>
+                  <Text style={styles.donationValue}>{block.data.ngo}</Text>
+                </View>
+                <View style={styles.donationItem}>
+                  <Text style={styles.donationLabel}>⭐ Points</Text>
+                  <Text style={styles.donationValue}>+{block.data.impact_points}</Text>
+                </View>
+              </View>
+              
+              <View style={styles.impactBreakdown}>
+                <Text style={styles.impactTitle}>Immediate Impact:</Text>
+                <Text style={styles.impactItem}>👶 {block.data.children_fed} children will be fed</Text>
+                <Text style={styles.impactItem}>💰 ${block.data.economic_impact} economic value saved</Text>
+                <Text style={styles.impactItem}>🌱 {block.data.quantity}kg waste prevented</Text>
+              </View>
+            </>
+          )}
+          
+          <View style={styles.blockFooter}>
+            <Text style={styles.blockHash}>
+              Block Hash: {block.hash.substring(0, 24)}...
+            </Text>
+            <Text style={styles.blockProof}>Proof: {block.proof}</Text>
+          </View>
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
+// Enhanced Styles
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f8f9fa',
+  },
+  header: {
+    height: 200,
+    position: 'relative',
+  },
+  headerImage: {
+    width: '100%',
+    height: '100%',
+  },
+  headerOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  headerTitle: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: 'white',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  headerSubtitle: {
+    fontSize: 16,
+    color: 'white',
+    textAlign: 'center',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginVertical: 16,
+    color: '#2c3e50',
+  },
+  subtitle: {
+    fontSize: 14,
+    textAlign: 'center',
+    color: '#7f8c8d',
+    marginBottom: 20,
+    paddingHorizontal: 20,
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    padding: 16,
+    backgroundColor: 'white',
+    marginHorizontal: 16,
+    borderRadius: 16,
+    marginTop: -30,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  statCard: {
+    flex: 1,
+    alignItems: 'center',
+    padding: 8,
+  },
+  statNumber: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#27ae60',
+    marginBottom: 4,
+  },
+  statLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#2c3e50',
+    textAlign: 'center',
+  },
+  statSubLabel: {
+    fontSize: 10,
+    color: '#7f8c8d',
+    textAlign: 'center',
+  },
+  sdgSection: {
+    padding: 16,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+    marginBottom: 16,
+  },
+  sdgGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  sdgCard: {
+    flex: 1,
+    padding: 12,
+    borderRadius: 12,
+    marginHorizontal: 4,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  sdgIcon: {
+    fontSize: 24,
+    marginBottom: 8,
+  },
+  sdgNumber: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+    marginBottom: 4,
+  },
+  sdgName: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#2c3e50',
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+  sdgProgress: {
+    fontSize: 9,
+    color: '#27ae60',
+    textAlign: 'center',
+  },
+  section: {
+    backgroundColor: 'white',
+    margin: 16,
+    padding: 16,
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  chart: {
+    marginVertical: 8,
+    borderRadius: 16,
+  },
+  chartLabel: {
+    textAlign: 'center',
+    fontSize: 12,
+    color: '#7f8c8d',
+    marginTop: 8,
+  },
+  activityItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#ecf0f1',
+  },
+  activityIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#E8F6F3',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  activityContent: {
+    flex: 1,
+  },
+  activityText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2c3e50',
+  },
+  activityDetails: {
+    fontSize: 12,
+    color: '#7f8c8d',
+    marginTop: 2,
+  },
+  activityBadge: {
+    backgroundColor: '#3498db',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  activityBadgeText: {
+    fontSize: 10,
+    color: 'white',
+    fontWeight: '600',
+  },
+  modalContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    padding: 20,
+  },
+  modalContent: {
+    backgroundColor: 'white',
+    borderRadius: 20,
+    padding: 20,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 10,
+  },
+  modalImage: {
+    width: 200,
+    height: 150,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  modalText: {
+    fontSize: 14,
+    color: '#7f8c8d',
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 20,
+  },
+  modalButton: {
+    backgroundColor: '#27ae60',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 25,
+  },
+  modalButtonText: {
+    color: 'white',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  // Donation Screen Styles
+  form: {
+    backgroundColor: 'white',
+    margin: 16,
+    padding: 20,
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  label: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#2c3e50',
+    marginBottom: 12,
+  },
+  scrollPicker: {
+    marginBottom: 20,
+  },
+  countryButton: {
+    backgroundColor: '#ecf0f1',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginRight: 8,
+    alignItems: 'center',
+    minWidth: 100,
+  },
+  countryButtonSelected: {
+    backgroundColor: '#27ae60',
+  },
+  countryFlag: {
+    fontSize: 20,
+    marginBottom: 4,
+  },
+  countryButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2c3e50',
+    marginBottom: 2,
+  },
+  countryButtonTextSelected: {
+    color: 'white',
+  },
+  countryStats: {
+    fontSize: 10,
+    color: '#7f8c8d',
+  },
+  restaurantCard: {
+    backgroundColor: '#ecf0f1',
+    padding: 12,
+    borderRadius: 12,
+    marginRight: 8,
+    minWidth: 140,
+  },
+  restaurantCardSelected: {
+    backgroundColor: '#3498db',
+  },
+  restaurantName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2c3e50',
+    marginBottom: 4,
+  },
+  restaurantWaste: {
+    fontSize: 12,
+    color: '#e74c3c',
+    marginBottom: 4,
+  },
+  restaurantRating: {
+    fontSize: 11,
+    color: '#f39c12',
+  },
+  foodTypeButton: {
+    backgroundColor: '#ecf0f1',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginRight: 8,
+    alignItems: 'center',
+    minWidth: 100,
+  },
+  foodTypeButtonSelected: {
+    backgroundColor: '#e74c3c',
+  },
+  foodIcon: {
+    fontSize: 20,
+    marginBottom: 4,
+  },
+  foodTypeText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#2c3e50',
+    marginBottom: 2,
+    textAlign: 'center',
+  },
+  foodTypeTextSelected: {
+    color: 'white',
+  },
+  wasteReduction: {
+    fontSize: 10,
+    color: '#27ae60',
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 20,
+    fontSize: 16,
+    backgroundColor: 'white',
+  },
+  ngoButton: {
+    backgroundColor: '#ecf0f1',
+    padding: 12,
+    borderRadius: 12,
+    marginRight: 8,
+    minWidth: 140,
+  },
+  ngoButtonSelected: {
+    backgroundColor: '#9b59b6',
+  },
+  ngoName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2c3e50',
+    marginBottom: 4,
+  },
+  ngoChildren: {
+    fontSize: 11,
+    color: '#7f8c8d',
+  },
+  impactPreview: {
+    backgroundColor: '#E8F6F3',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 20,
+  },
+  impactTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#27ae60',
+    marginBottom: 8,
+  },
+  impactStats: {
+    gap: 4,
+  },
+  impactStat: {
+    fontSize: 14,
+    color: '#2c3e50',
+  },
+  submitButton: {
+    backgroundColor: '#27ae60',
+    padding: 18,
+    borderRadius: 12,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  submitButtonText: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  // Analytics Screen Styles
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    padding: 16,
+    gap: 12,
+  },
+  analyticCard: {
+    backgroundColor: 'white',
+    padding: 16,
+    borderRadius: 12,
+    flex: 1,
+    minWidth: '45%',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  analyticNumber: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#27ae60',
+    marginBottom: 4,
+  },
+  analyticLabel: {
+    fontSize: 12,
+    color: '#7f8c8d',
+    textAlign: 'center',
+  },
+  leaderboardItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#ecf0f1',
+  },
+  topDonor: {
+    backgroundColor: '#FFF9E6',
+    borderRadius: 8,
+    marginHorizontal: -8,
+    paddingHorizontal: 8,
+  },
+  rankContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: 50,
+  },
+  rank: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#27ae60',
+  },
+  crown: {
+    fontSize: 14,
+    marginLeft: 4,
+  },
+  leaderboardInfo: {
+    flex: 1,
+  },
+  donorName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#2c3e50',
+  },
+  donorStats: {
+    fontSize: 12,
+    color: '#7f8c8d',
+    marginTop: 2,
+  },
+  trophy: {
+    width: 30,
+    alignItems: 'center',
+  },
+  trophyIcon: {
+    fontSize: 20,
+  },
+  countryAnalyticItem: {
+    backgroundColor: '#f8f9fa',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+    borderLeftWidth: 4,
+    borderLeftColor: '#3498db',
+  },
+  countryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  countryFlag: {
+    fontSize: 20,
+    marginRight: 8,
+  },
+  countryName: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+    flex: 1,
+  },
+  povertyRate: {
+    fontSize: 12,
+    color: '#e74c3c',
+    fontWeight: '600',
+  },
+  countryStats: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  countryStat: {
+    fontSize: 12,
+    color: '#2c3e50',
+    fontWeight: '500',
+  },
+  economicInfo: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#ecf0f1',
+  },
+  economicText: {
+    fontSize: 11,
+    color: '#7f8c8d',
+  },
+  // Blockchain Screen Styles
+  block: {
+    backgroundColor: 'white',
+    margin: 16,
+    padding: 20,
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  blockHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 16,
+  },
+  blockTitleContainer: {
+    flex: 1,
+  },
+  blockTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+  },
+  blockSubtitle: {
+    fontSize: 12,
+    color: '#7f8c8d',
+    marginTop: 2,
+  },
+  blockTime: {
+    fontSize: 12,
+    color: '#7f8c8d',
+  },
+  genesisContent: {
+    alignItems: 'center',
+    paddingVertical: 20,
+  },
+  genesisTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#27ae60',
+    marginBottom: 8,
+  },
+  genesisText: {
+    fontSize: 14,
+    color: '#7f8c8d',
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  donationGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginBottom: 16,
+  },
+  donationItem: {
+    width: '48%',
+    marginBottom: 12,
+  },
+  donationLabel: {
+    fontSize: 12,
+    color: '#7f8c8d',
+    marginBottom: 4,
+  },
+  donationValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2c3e50',
+  },
+  impactBreakdown: {
+    backgroundColor: '#E8F6F3',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  impactTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#27ae60',
+    marginBottom: 8,
+  },
+  impactItem: {
+    fontSize: 13,
+    color: '#2c3e50',
+    marginBottom: 4,
+  },
+  blockFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#ecf0f1',
+  },
+  blockHash: {
+    fontSize: 10,
+    color: '#7f8c8d',
+    fontFamily: 'monospace',
+    flex: 1,
+  },
+  blockProof: {
+    fontSize: 10,
+    color: '#3498db',
+    fontWeight: '600',
+  },
+});
+
+// Tab Navigator with Enhanced Icons
+const Tab = createBottomTabNavigator();
+
+export default function App() {
+  // Initialize with sample data
+  React.useEffect(() => {
+    if (blockchain.chain.length === 1) {
+      blockchain.addDonation("The Grand Sultan", "Prepared Meals", 45, "Food for All", "Bangladesh");
+      blockchain.addDonation("Taj Hotel Chain", "Fresh Vegetables", 32, "Share A Meal Global", "India");
+      blockchain.addDonation("McDonald's Global", "Bakery Items", 28, "Community Aid International", "USA");
+      blockchain.addDonation("The Ritz London", "Prepared Meals", 25, "No Child Hungry", "UK");
+      blockchain.addDonation("Spice & Rice", "Grains & Rice", 18, "Hope Foundation", "Bangladesh");
+    }
+  }, []);
+
+  return (
+    <NavigationContainer>
+      <Tab.Navigator
+        screenOptions={({ route }) => ({
+          tabBarIcon: ({ focused, color, size }) => {
+            let iconName;
+            let IconComponent = Ionicons;
+
+            if (route.name === 'Dashboard') {
+              iconName = focused ? 'home' : 'home-outline';
+            } else if (route.name === 'Donate') {
+              iconName = focused ? 'restaurant' : 'restaurant-outline';
+            } else if (route.name === 'Blockchain') {
+              IconComponent = FontAwesome5;
+              iconName = focused ? 'link' : 'link';
+            } else if (route.name === 'Analytics') {
+              IconComponent = MaterialIcons;
+              iconName = focused ? 'analytics' : 'analytics';
+            }
+
+            return <IconComponent name={iconName} size={size} color={color} />;
+          },
+          tabBarActiveTintColor: '#27ae60',
+          tabBarInactiveTintColor: 'gray',
+          headerStyle: {
+            backgroundColor: '#27ae60',
+          },
+          headerTintColor: 'white',
+          headerTitleStyle: {
+            fontWeight: 'bold',
+          },
+          tabBarStyle: {
+            backgroundColor: 'white',
+            borderTopWidth: 1,
+            borderTopColor: '#ecf0f1',
+          },
+        })}
+      >
+        <Tab.Screen 
+          name="Dashboard" 
+          component={DashboardScreen}
+          options={{ title: '🌍 Dashboard' }}
+        />
+        <Tab.Screen 
+          name="Donate" 
+          component={DonationScreen}
+          options={{ title: '🍽️ Donate Food' }}
+        />
+        <Tab.Screen 
+          name="Blockchain" 
+          component={BlockchainScreen}
+          options={{ title: '🔗 Blockchain' }}
+        />
+        <Tab.Screen 
+          name="Analytics" 
+          component={AnalyticsScreen}
+          options={{ title: '📊 Analytics' }}
+        />
+      </Tab.Navigator>
+    </NavigationContainer>
+  );
+}
